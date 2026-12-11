@@ -1,36 +1,91 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MediaStore – Gestión de Archivos
 
-## Getting Started
+Aplicación web hecha con **Next.js** y **TypeScript** para gestionar archivos multimedia. Desde la página principal se puede subir archivos, verlos, descargarlos y eliminarlos.
 
-First, run the development server:
+## Funcionalidades
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Subir** uno o varios archivos a la vez desde un formulario.
+- **Listar** los archivos guardados (los más nuevos primero) con su nombre, tipo, tamaño y fecha.
+- **Previsualizar** imágenes, videos y audios directamente en la tarjeta del archivo.
+- **Descargar** o abrir el archivo en una pestaña nueva.
+- **Eliminar** archivos que ya no se necesitan.
+- **Validaciones**: solo se aceptan imágenes (`jpg`, `jpeg`, `png`, `gif`, `webp`), video (`mp4`, `webm`), audio (`mp3`, `wav`), `pdf` y `txt`, con un máximo de **10 MB** por archivo.
+
+## Tecnologías
+
+| Herramienta          | Para qué se usa                               |
+| -------------------- | --------------------------------------------- |
+| Next.js (App Router) | Páginas, Server Actions y la ruta de descarga |
+| React + TypeScript   | Interfaz y tipado del código                  |
+| Tailwind CSS         | Estilos                                       |
+| ESLint + Prettier    | Revisión y formato del código                 |
+| Husky + lint-staged  | Revisión automática antes de cada commit      |
+
+## Estructura del proyecto
+
+```text
+media_store/
+├── app/
+│   ├── actions.ts              # Server Actions: subir y eliminar archivos
+│   ├── api/files/[id]/route.ts # Ruta que entrega el archivo (ver / descargar)
+│   ├── components/
+│   │   ├── upload-form.tsx     # Formulario de subida (componente de cliente)
+│   │   └── file-list.tsx       # Lista de archivos (componente de servidor)
+│   ├── layout.tsx
+│   └── page.tsx                # Página principal
+├── lib/
+│   └── storage.ts              # Lógica para guardar, listar y borrar archivos en disco
+├── storage/                    # Aquí se guardan los archivos subidos (no se sube a git)
+├── .husky/pre-commit           # Hook que corre lint-staged antes de cada commit
+├── lint-staged.config.mjs      # Tareas que se ejecutan antes del commit
+├── eslint.config.mjs           # Reglas de ESLint
+└── .prettierrc.json            # Reglas de formato de Prettier
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Cómo funciona
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. El usuario elige archivos en el formulario (`upload-form.tsx`) y los envía a la Server Action `uploadFiles`.
+2. `uploadFiles` revisa que cada archivo tenga un tipo permitido y no pase de 10 MB. Si alguno falla, no se guarda ninguno.
+3. `lib/storage.ts` guarda cada archivo en la carpeta `storage/` con un nombre único (`<uuid>__<nombre>`), para que dos archivos con el mismo nombre no se pisen.
+4. La página lee la carpeta en cada visita (`file-list.tsx`) y muestra las tarjetas.
+5. Para ver o descargar, el navegador pide `/api/files/<id>`; la ruta valida el id (para evitar rutas peligrosas como `../`) y devuelve el archivo. Con `?download=1` se descarga en vez de abrirse.
+6. Para eliminar, la Server Action `deleteFile` borra el archivo y refresca la página.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Cómo ejecutarlo
 
-## Learn More
+Requisitos: Node.js 20 o superior.
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm install
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Luego abre [http://localhost:3000](http://localhost:3000).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Scripts disponibles
 
-## Deploy on Vercel
+| Comando                | Qué hace                                         |
+| ---------------------- | ------------------------------------------------ |
+| `npm run dev`          | Inicia el servidor de desarrollo                 |
+| `npm run build`        | Crea la versión de producción                    |
+| `npm run start`        | Inicia la versión de producción                  |
+| `npm run lint`         | Revisa el código con ESLint                      |
+| `npm run lint:fix`     | Revisa y arregla lo que ESLint pueda arreglar    |
+| `npm run format`       | Da formato a todo el proyecto con Prettier       |
+| `npm run format:check` | Revisa si el formato está bien, sin cambiar nada |
+| `npm run typecheck`    | Revisa los tipos de TypeScript                   |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Revisión automática antes de cada commit
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+El proyecto usa **Husky** y **lint-staged**. Cuando se hace `git commit`, solo sobre los archivos que están en el stage se ejecuta:
+
+1. `tsc --noEmit`: revisa los tipos de TypeScript.
+2. `eslint --fix --max-warnings=0`: arregla lo que pueda y falla si queda algún error o aviso.
+3. `prettier --write`: deja el formato ordenado.
+
+Si algo falla, el commit se cancela y se muestran los errores. Las reglas propias de ESLint son: no dejar variables sin usar, no usar `any`, usar `===` en vez de `==`, usar `const` cuando se pueda y evitar `console.log`.
+
+## Notas
+
+- Los archivos se guardan en el disco local (carpeta `storage/`), por lo que la app está pensada para ejecutarse en una computadora o servidor propio. Para desplegarla en un servicio sin disco persistente haría falta cambiar `lib/storage.ts` por un almacenamiento en la nube.
+- Esta aplicación no tiene inicio de sesión: cualquier persona que abra la página puede ver y borrar los archivos.
