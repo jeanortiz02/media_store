@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { FileList } from "@/app/components/file-list";
 import { UploadForm } from "@/app/components/upload-form";
+import { ACCEPTED_EXTENSIONS } from "@/lib/files/file-types";
 
 export default function Home() {
   return (
@@ -13,7 +14,7 @@ export default function Home() {
           </p>
         </header>
 
-        <UploadForm />
+        <UploadForm accept={ACCEPTED_EXTENSIONS} />
 
         <section aria-labelledby="titulo-archivos" className="flex flex-col gap-4">
           <h2 id="titulo-archivos" className="text-xl font-semibold text-zinc-900">

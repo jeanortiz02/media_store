@@ -30,11 +30,23 @@ media_store/
 │   ├── api/files/[id]/route.ts # Ruta que entrega el archivo (ver / descargar)
 │   ├── components/
 │   │   ├── upload-form.tsx     # Formulario de subida (componente de cliente)
-│   │   └── file-list.tsx       # Lista de archivos (componente de servidor)
+│   │   ├── file-list.tsx       # Lista de archivos (componente de servidor)
+│   │   ├── file-card.tsx       # Tarjeta de un archivo
+│   │   ├── file-preview.tsx    # Vista previa según la categoría
+│   │   └── file-actions.tsx    # Botones ver, descargar y eliminar
 │   ├── layout.tsx
 │   └── page.tsx                # Página principal
 ├── lib/
-│   └── storage.ts              # Lógica para guardar, listar y borrar archivos en disco
+│   ├── format.ts               # Formato del tamaño (B, KB, MB)
+│   └── files/
+│       ├── types.ts            # Tipos e interfaces
+│       ├── file-types.ts       # Tipos de archivo permitidos
+│       ├── file-id.ts          # Crear y validar el id de cada archivo
+│       ├── validation.ts       # Reglas de validación
+│       ├── upload-service.ts   # Caso de uso: subir archivos
+│       ├── local-file-storage.ts # Guardar, listar, abrir y borrar en disco
+│       └── index.ts            # Une las piezas (inyección de dependencias)
+├── tests/                      # Pruebas con node:test
 ├── storage/                    # Aquí se guardan los archivos subidos (no se sube a git)
 ├── .husky/pre-commit           # Hook que corre lint-staged antes de cada commit
 ├── lint-staged.config.mjs      # Tareas que se ejecutan antes del commit
@@ -46,14 +58,14 @@ media_store/
 
 1. El usuario elige archivos en el formulario (`upload-form.tsx`) y los envía a la Server Action `uploadFiles`.
 2. `uploadFiles` revisa que cada archivo tenga un tipo permitido y no pase de 10 MB. Si alguno falla, no se guarda ninguno.
-3. `lib/storage.ts` guarda cada archivo en la carpeta `storage/` con un nombre único (`<uuid>__<nombre>`), para que dos archivos con el mismo nombre no se pisen.
+3. `LocalFileStorage` (`lib/files/local-file-storage.ts`) guarda cada archivo en la carpeta `storage/` con un nombre único (`<uuid>__<nombre>`), para que dos archivos con el mismo nombre no se pisen.
 4. La página lee la carpeta en cada visita (`file-list.tsx`) y muestra las tarjetas.
 5. Para ver o descargar, el navegador pide `/api/files/<id>`; la ruta valida el id (para evitar rutas peligrosas como `../`) y devuelve el archivo. Con `?download=1` se descarga en vez de abrirse.
 6. Para eliminar, la Server Action `deleteFile` borra el archivo y refresca la página.
 
 ## Cómo ejecutarlo
 
-Requisitos: Node.js 20 o superior.
+Requisitos: Node.js 20 o superior (22.18 o superior para correr las pruebas).
 
 ```bash
 npm install
@@ -74,6 +86,7 @@ Luego abre [http://localhost:3000](http://localhost:3000).
 | `npm run format`       | Da formato a todo el proyecto con Prettier       |
 | `npm run format:check` | Revisa si el formato está bien, sin cambiar nada |
 | `npm run typecheck`    | Revisa los tipos de TypeScript                   |
+| `npm test`             | Corre las pruebas                                |
 
 ## Revisión automática antes de cada commit
 
@@ -87,5 +100,5 @@ Si algo falla, el commit se cancela y se muestran los errores. Las reglas propia
 
 ## Notas
 
-- Los archivos se guardan en el disco local (carpeta `storage/`), por lo que la app está pensada para ejecutarse en una computadora o servidor propio. Para desplegarla en un servicio sin disco persistente haría falta cambiar `lib/storage.ts` por un almacenamiento en la nube.
+- Los archivos se guardan en el disco local (carpeta `storage/`), por lo que la app está pensada para ejecutarse en una computadora o servidor propio. Para desplegarla en un servicio sin disco persistente haría falta crear otra clase con las mismas interfaces (por ejemplo, para la nube) y cambiarla en `lib/files/index.ts`.
 - Esta aplicación no tiene inicio de sesión: cualquier persona que abra la página puede ver y borrar los archivos.

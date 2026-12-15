@@ -1,15 +1,16 @@
 "use client";
 
 import { useActionState, useRef } from "react";
-import { uploadFiles, type UploadState } from "@/app/actions";
+import { uploadFiles } from "@/app/actions";
+import type { UploadResult } from "@/lib/files/types";
 
-const initialState: UploadState = { ok: false, message: "" };
+const initialState: UploadResult = { ok: false, message: "" };
 
-export function UploadForm() {
+export function UploadForm({ accept }: { accept: string }) {
   const formRef = useRef<HTMLFormElement>(null);
 
   // Después de subir, limpio el formulario
-  const [state, action, pending] = useActionState(async (prev: UploadState, data: FormData) => {
+  const [state, action, pending] = useActionState(async (prev: UploadResult, data: FormData) => {
     const result = await uploadFiles(prev, data);
     if (result.ok) formRef.current?.reset();
     return result;
@@ -29,7 +30,7 @@ export function UploadForm() {
         name="files"
         type="file"
         multiple
-        accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.webm,.mp3,.wav,.pdf,.txt"
+        accept={accept}
         className="block w-full cursor-pointer rounded-lg border border-zinc-300 text-sm file:mr-4 file:cursor-pointer file:border-0 file:bg-indigo-600 file:px-4 file:py-2 file:text-white hover:file:bg-indigo-700"
       />
       <div className="flex items-center gap-4">
