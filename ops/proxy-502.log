@@ -1,0 +1,16 @@
+2026-12-20T21:30:14.511Z [info] proxy en http://localhost:8080 -> http://127.0.0.1:3100
+2026-12-20T21:30:15.942Z [access] GET / -> 200
+2026-12-20T21:30:23.176Z [access] HEAD / -> 200
+2026-12-20T21:30:23.313Z [access] GET /api/health -> 200
+2026-12-20T21:30:25.402Z [error] ECONNREFUSED al conectar con el upstream 127.0.0.1:3100 (GET /)
+2026-12-20T21:30:25.402Z [access] GET / -> 502
+2026-12-20T21:30:25.414Z [error] ECONNREFUSED al conectar con el upstream 127.0.0.1:3100 (GET /api/health)
+2026-12-20T21:30:25.414Z [access] GET /api/health -> 502
+2026-12-20T21:30:25.465Z [error] ECONNREFUSED al conectar con el upstream 127.0.0.1:3100 (GET /api/health)
+2026-12-20T21:30:25.465Z [access] GET /api/health -> 502
+2026-12-20T21:30:31.141Z [error] ECONNREFUSED al conectar con el upstream 127.0.0.1:3100 (GET /)
+2026-12-20T21:30:31.141Z [access] GET / -> 502
+2026-12-20T21:30:31.154Z [error] ECONNREFUSED al conectar con el upstream 127.0.0.1:3100 (GET /favicon.ico)
+2026-12-20T21:30:31.154Z [access] GET /favicon.ico -> 502
+2026-12-20T21:30:50.781Z [access] GET / -> 200
+2026-12-20T21:30:50.806Z [access] GET /api/health -> 200

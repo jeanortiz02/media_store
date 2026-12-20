@@ -1,0 +1,73 @@
+=== PASO 1: todo funcionando ===
+$ curl -sI http://localhost:8080/ | head -n 1
+HTTP/1.1 200 OK
+
+$ curl -s http://localhost:8080/api/health
+{"status":"ok","files":2,"path":"/api/health"}
+$ lsof -iTCP:3100 -sTCP:LISTEN -P | head -n 3
+COMMAND   PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+node    79105 jeancarlos   16u  IPv6 0x6a8aa16c6b73b204      0t0  TCP *:3100 (LISTEN)
+
+=== PASO 2: la app se cae (detengo el proceso que escucha en 3100) ===
+$ kill $(lsof -tiTCP:3100 -sTCP:LISTEN); sleep 2; echo "proceso detenido"
+proceso detenido
+
+=== PASO 3: aparece el error 502 ===
+$ curl -si http://localhost:8080/ | head -n 3
+HTTP/1.1 502 Bad Gateway
+Content-Type: text/html; charset=utf-8
+Date: Sun, 20 Dec 2026 21:30:25 GMT
+
+$ curl -si http://localhost:8080/api/health | head -n 1
+HTTP/1.1 502 Bad Gateway
+
+=== PASO 4: diagnostico (donde se rompe la cadena) ===
+$ lsof -iTCP:3100 -sTCP:LISTEN -P; echo "codigo de lsof: $? (1 = nadie escucha en 3100)"
+codigo de lsof: 1 (1 = nadie escucha en 3100)
+
+$ curl -s -o /dev/null -w "directo a la app (3100): codigo %{http_code}
+" http://localhost:3100/api/health
+directo a la app (3100): codigo 000
+
+$ curl -s -o /dev/null -w "pasando por el proxy (8080): codigo %{http_code}
+" http://localhost:8080/api/health
+pasando por el proxy (8080): codigo 502
+
+$ cat proxy.log
+2026-12-20T21:30:14.511Z [info] proxy en http://localhost:8080 -> http://127.0.0.1:3100
+2026-12-20T21:30:15.942Z [access] GET / -> 200
+2026-12-20T21:30:23.176Z [access] HEAD / -> 200
+2026-12-20T21:30:23.313Z [access] GET /api/health -> 200
+2026-12-20T21:30:25.402Z [error] ECONNREFUSED al conectar con el upstream 127.0.0.1:3100 (GET /)
+2026-12-20T21:30:25.402Z [access] GET / -> 502
+2026-12-20T21:30:25.414Z [error] ECONNREFUSED al conectar con el upstream 127.0.0.1:3100 (GET /api/health)
+2026-12-20T21:30:25.414Z [access] GET /api/health -> 502
+2026-12-20T21:30:25.465Z [error] ECONNREFUSED al conectar con el upstream 127.0.0.1:3100 (GET /api/health)
+2026-12-20T21:30:25.465Z [access] GET /api/health -> 502
+
+=== SOLUCION: volver a levantar la app y comprobar ===
+$ lsof -iTCP:3100 -sTCP:LISTEN -P | head -n 3
+COMMAND   PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+node    79343 jeancarlos   16u  IPv6 0x279802b3f3aa9592      0t0  TCP *:3100 (LISTEN)
+
+$ curl -s http://localhost:3100/api/health
+{"status":"ok","files":2,"path":"/api/health"}
+$ curl -si http://localhost:8080/ | head -n 1
+HTTP/1.1 200 OK
+
+$ curl -s http://localhost:8080/api/health
+{"status":"ok","files":2,"path":"/api/health"}
+=== SEGUNDA CAUSA POSIBLE: puerto equivocado en el proxy (app viva, proxy mirando el 3001) ===
+$ curl -s -o /dev/null -w "app directo (3100): %{http_code}
+" http://localhost:3100/api/health
+app directo (3100): 200
+
+$ curl -s -o /dev/null -w "por el proxy (8080): %{http_code}
+" http://localhost:8080/api/health
+por el proxy (8080): 502
+
+$ cat proxy2.log
+2026-12-20T21:30:51.899Z [info] proxy en http://localhost:8080 -> http://127.0.0.1:3001
+2026-12-20T21:30:52.902Z [error] ECONNREFUSED al conectar con el upstream 127.0.0.1:3001 (GET /api/health)
+2026-12-20T21:30:52.902Z [access] GET /api/health -> 502
+

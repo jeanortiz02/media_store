@@ -102,3 +102,12 @@ Si algo falla, el commit se cancela y se muestran los errores. Las reglas propia
 
 - Los archivos se guardan en el disco local (carpeta `storage/`), por lo que la app está pensada para ejecutarse en una computadora o servidor propio. Para desplegarla en un servicio sin disco persistente haría falta crear otra clase con las mismas interfaces (por ejemplo, para la nube) y cambiarla en `lib/files/index.ts`.
 - Esta aplicación no tiene inicio de sesión: cualquier persona que abra la página puede ver y borrar los archivos.
+
+## Si aparece un error 502 Bad Gateway
+
+El 502 lo devuelve el proxy (por ejemplo Nginx) cuando no logra hablar con la app. Para practicarlo hay un proxy sencillo en `ops/proxy.mjs`.
+
+1. Revisa que la app esté corriendo y responda: `curl http://localhost:3000/api/health` (debe dar `{"status":"ok"}`).
+2. Revisa a qué puerto apunta el proxy (`UPSTREAM_PORT`) y que sea el mismo en el que corre la app.
+3. Corre `./ops/check-health.sh` para ver rápido si falla la app o el proxy.
+4. Si la app está caída, vuelve a levantarla con `npm run dev` (o `npm run start` en producción).
