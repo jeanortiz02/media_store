@@ -1,26 +1,21 @@
-import { deleteFile } from "@/app/actions";
+import { DeleteButton } from "@/app/components/delete-button";
 
-const LINK_STYLE = "rounded-lg border border-zinc-300 px-3 py-1.5 hover:bg-zinc-50";
+const LINK_STYLE =
+  "rounded-lg px-3 py-1.5 text-stone-700 hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800";
 
-// Botones de la tarjeta: ver, descargar y eliminar
+// Acciones de la tarjeta: abrir, descargar y eliminar
 export function FileActions({ id, url }: { id: string; url: string }) {
   return (
-    <div className="flex gap-2 text-sm">
+    <div className="-mx-1 flex flex-wrap items-center gap-1 text-sm">
       <a href={url} target="_blank" rel="noopener noreferrer" className={LINK_STYLE}>
-        Ver
+        Abrir
       </a>
       <a href={`${url}?download=1`} className={LINK_STYLE}>
         Descargar
       </a>
-      <form action={deleteFile} className="ml-auto">
-        <input type="hidden" name="id" value={id} />
-        <button
-          type="submit"
-          className="rounded-lg border border-red-200 px-3 py-1.5 text-red-700 hover:bg-red-50"
-        >
-          Eliminar
-        </button>
-      </form>
+      <div className="ml-auto">
+        <DeleteButton id={id} />
+      </div>
     </div>
   );
 }

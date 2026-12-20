@@ -9,8 +9,8 @@ export async function FileList() {
 
   if (files.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-zinc-300 p-10 text-center text-zinc-500">
-        Todavía no hay archivos. Sube el primero con el formulario de arriba.
+      <p className="rounded-2xl bg-stone-100 p-10 text-center text-stone-500 dark:bg-stone-900 dark:text-stone-400">
+        Aún no tienes archivos. Arrastra el primero arriba para empezar.
       </p>
     );
   }
