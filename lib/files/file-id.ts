@@ -1,21 +1,17 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 
-// Quita caracteres raros del nombre para que no se pueda escribir fuera de la carpeta
-function cleanName(name: string): string {
-  const base = path.basename(name).replace(/[^\w.\- ()áéíóúñÁÉÍÓÚÑ]/g, "_");
-  return base.slice(-120) || "archivo";
-}
-
-// El id tiene la forma "<uuid>__<nombre>"
-export function createFileId(name: string): string {
-  return `${randomUUID()}__${cleanName(name)}`;
+// El nombre en disco es 100 % aleatorio (un UUID). Lo que escribe el usuario nunca llega al disco.
+export function createFileId(): string {
+  return randomUUID();
 }
 
 export function isValidFileId(id: string): boolean {
-  return /^[0-9a-f-]{36}__[^/\\]+$/.test(id) && !id.includes("..");
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id);
 }
 
-export function getOriginalName(id: string): string {
-  return id.slice(id.indexOf("__") + 2);
+// Nombre original solo para mostrarlo (y para el nombre de descarga). Quita rutas y caracteres raros.
+export function cleanName(name: string): string {
+  const base = path.basename(name.replaceAll("\\", "/")).replace(/[^\w.\- ()áéíóúñÁÉÍÓÚÑ]/g, "_");
+  return base.slice(-120) || "archivo";
 }

@@ -34,6 +34,7 @@ for (const [name, storage] of Object.entries(storages)) {
 
   test(`${name}: responde igual cuando el archivo no existe`, async () => {
     assert.equal(await storage.open("../package.json"), null);
+    assert.equal(await storage.open("not-a-uuid"), null);
     assert.equal(await storage.remove("../package.json"), false);
   });
 }

@@ -1,5 +1,6 @@
-import { createFileId, getOriginalName } from "../lib/files/file-id.ts";
-import { getFileType } from "../lib/files/file-types.ts";
+import { detectKind } from "../lib/files/content-type.ts";
+import { cleanName, createFileId } from "../lib/files/file-id.ts";
+import { KINDS, type KindName } from "../lib/files/file-types.ts";
 import type {
   StorageReader,
   StorageRemover,
@@ -8,38 +9,40 @@ import type {
   StoredFile,
 } from "../lib/files/types.ts";
 
+type Saved = { file: File; name: string; kind: KindName };
+
 // Almacenamiento falso para las pruebas: cumple los mismos contratos, pero sin tocar el disco
 export class MemoryFileStorage implements StorageReader, StorageWriter, StorageRemover {
-  private readonly files = new Map<string, File>();
+  private readonly files = new Map<string, Saved>();
 
   async save(file: File): Promise<void> {
-    this.files.set(createFileId(file.name), file);
+    const kind = detectKind(new Uint8Array(await file.arrayBuffer()));
+    if (!kind) throw new Error("Tipo de archivo no permitido");
+    this.files.set(createFileId(), { file, name: cleanName(file.name), kind });
   }
 
   async list(): Promise<StoredFile[]> {
-    return [...this.files].map(([id, file]) => ({
+    return [...this.files].map(([id, saved]) => ({
       id,
-      size: file.size,
-      uploadedAt: new Date(file.lastModified),
-      ...this.info(id),
+      name: saved.name,
+      size: saved.file.size,
+      uploadedAt: new Date(saved.file.lastModified),
+      ...KINDS[saved.kind],
     }));
   }
 
   async open(id: string): Promise<OpenedFile | null> {
-    const file = this.files.get(id);
-    if (!file) return null;
-    const { name, mime } = this.info(id);
-    return { name, mime, size: file.size, content: file.stream() };
+    const saved = this.files.get(id);
+    if (!saved) return null;
+    return {
+      name: saved.name,
+      mime: KINDS[saved.kind].mime,
+      size: saved.file.size,
+      content: saved.file.stream(),
+    };
   }
 
   async remove(id: string): Promise<boolean> {
     return this.files.delete(id);
-  }
-
-  private info(id: string) {
-    const name = getOriginalName(id);
-    const type = getFileType(name);
-    if (!type) throw new Error(`Tipo no permitido: ${name}`);
-    return { name, ...type };
   }
 }

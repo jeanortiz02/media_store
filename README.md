@@ -10,6 +10,7 @@ Aplicación web hecha con **Next.js** y **TypeScript** para gestionar archivos m
 - **Descargar** o abrir el archivo en una pestaña nueva.
 - **Eliminar** archivos que ya no se necesitan.
 - **Validaciones**: solo se aceptan imágenes (`jpg`, `jpeg`, `png`, `gif`, `webp`), video (`mp4`, `webm`), audio (`mp3`, `wav`), `pdf` y `txt`, con un máximo de **10 MB** por archivo.
+- **Subida segura**: se revisa el contenido real (magic bytes), se escanea con ClamAV y un escáner local, el archivo se guarda con nombre aleatorio fuera del proyecto (ver la sección _Seguridad de la subida_).
 
 ## Tecnologías
 
@@ -111,3 +112,25 @@ El 502 lo devuelve el proxy (por ejemplo Nginx) cuando no logra hablar con la ap
 2. Revisa a qué puerto apunta el proxy (`UPSTREAM_PORT`) y que sea el mismo en el que corre la app.
 3. Corre `./ops/check-health.sh` para ver rápido si falla la app o el proxy.
 4. Si la app está caída, vuelve a levantarla con `npm run dev` (o `npm run start` en producción).
+
+## Seguridad de la subida
+
+Cada archivo pasa por estas capas antes de guardarse (si falla una, no se guarda ninguno):
+
+1. **Tamaño**: no vacío y máximo 10 MB.
+2. **Extensión permitida** (lista blanca).
+3. **Magic bytes** (`lib/files/content-type.ts`): el contenido real tiene que coincidir con la extensión. Un `.php` renombrado a `.png` se rechaza.
+4. **Antivirus**: ClamAV (`ClamAvScanner`, protocolo INSTREAM de clamd) y un escáner local de firmas (`LocalSignatureScanner`: EICAR, ejecutables, PHP/`<script>`, PDF con JavaScript). Si ClamAV está configurado y no responde, el archivo se rechaza.
+5. **Nombre aleatorio**: en disco queda `<uuid>.<ext>` (la extensión sale del contenido detectado) y el nombre original va en `<uuid>.json`.
+6. **Fuera del webroot**: se guardan en `~/.media_store/uploads` (cambiable con `UPLOAD_DIR`), con permisos `0600`, y se sirven solo por `/api/files/<id>` con `nosniff` y CSP `sandbox`.
+
+Configurar ClamAV (macOS):
+
+```bash
+brew install clamav
+# copiar los .conf.sample a .conf, quitar "Example" y agregar "TCPSocket 3310" y "TCPAddr 127.0.0.1" en clamd.conf
+freshclam
+/opt/homebrew/opt/clamav/sbin/clamd --foreground
+```
+
+Y en `.env.local`: `CLAMAV_HOST=127.0.0.1` y `CLAMAV_PORT=3310`. Sin `CLAMAV_HOST` solo funciona el escáner local, que es una alternativa más débil.

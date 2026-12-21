@@ -35,5 +35,11 @@ export interface StorageRemover {
 }
 
 export interface FileValidator {
-  validate(file: File): string | null;
+  validate(file: File): Promise<string | null>;
+}
+
+// Revisa el contenido del archivo. Devuelve el nombre de la amenaza, o null si está limpio.
+// Si no puede revisar (por ejemplo, el antivirus no responde) lanza un error: nunca se asume "limpio".
+export interface FileScanner {
+  scan(file: File): Promise<string | null>;
 }

@@ -16,7 +16,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       "Content-Type": file.mime,
       "Content-Length": String(file.size),
       "Content-Disposition": getDisposition(file.name, download),
+      // El navegador no debe adivinar el tipo ni ejecutar nada de lo que se sirve
       "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
     },
   });
 }
