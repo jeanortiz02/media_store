@@ -122,7 +122,7 @@ Cada archivo pasa por estas capas antes de guardarse (si falla una, no se guarda
 3. **Magic bytes** (`lib/files/content-type.ts`): el contenido real tiene que coincidir con la extensión. Un `.php` renombrado a `.png` se rechaza.
 4. **Antivirus**: ClamAV (`ClamAvScanner`, protocolo INSTREAM de clamd) y un escáner local de firmas (`LocalSignatureScanner`: EICAR, ejecutables, PHP/`<script>`, PDF con JavaScript). Si ClamAV está configurado y no responde, el archivo se rechaza.
 5. **Nombre aleatorio**: en disco queda `<uuid>.<ext>` (la extensión sale del contenido detectado) y el nombre original va en `<uuid>.json`.
-6. **Fuera del webroot**: se guardan en `~/.media_store/uploads` (cambiable con `UPLOAD_DIR`), con permisos `0600`, y se sirven solo por `/api/files/<id>` con `nosniff` y CSP `sandbox`.
+6. **Fuera del webroot**: se guardan en la carpeta `storage/` del proyecto, que está fuera de `public` (cambiable con `UPLOAD_DIR`), con permisos `0600`, y se sirven solo por `/api/files/<id>` con `nosniff` y CSP `sandbox`.
 
 Configurar ClamAV (macOS):
 
@@ -130,7 +130,8 @@ Configurar ClamAV (macOS):
 brew install clamav
 # copiar los .conf.sample a .conf, quitar "Example" y agregar "TCPSocket 3310" y "TCPAddr 127.0.0.1" en clamd.conf
 freshclam
-/opt/homebrew/opt/clamav/sbin/clamd --foreground
 ```
 
-Y en `.env.local`: `CLAMAV_HOST=127.0.0.1` y `CLAMAV_PORT=3310`. Sin `CLAMAV_HOST` solo funciona el escáner local, que es una alternativa más débil.
+Con `npm run dev` (`ops/dev.mjs`) el antivirus arranca solo junto con el proyecto y se apaga cuando lo detienes (`npm run dev:solo` corre solo Next, sin antivirus).
+
+En `.env.local`: `CLAMAV_HOST=127.0.0.1` y `CLAMAV_PORT=3310`. Sin `CLAMAV_HOST` solo funciona el escáner local, que es una alternativa más débil.
